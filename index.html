@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Snake Game</title>
+    <title>Caterpillar</title>
     <style>
         * {
             margin: 0;
@@ -17,7 +17,7 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
         }
 
         .container {
@@ -195,7 +195,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>🐍 Snake Game</h1>
+        <h1>🐛 Caterpillar</h1>
         <div class="score-board">
             <div class="score-item">Score: <span class="score-value" id="score">0</span></div>
             <div class="score-item">High Score: <span class="score-value" id="highScore">0</span></div>
@@ -363,6 +363,57 @@
                 this.food = newFood;
             },
 
+            drawFace(px, py) {
+                const s = gridSize;
+                // Direction vector for where the face points
+                const dirs = {
+                    UP:    { fx: 0, fy: -1, sx: 1, sy: 0 },
+                    DOWN:  { fx: 0, fy: 1,  sx: 1, sy: 0 },
+                    LEFT:  { fx: -1, fy: 0, sx: 0, sy: 1 },
+                    RIGHT: { fx: 1, fy: 0,  sx: 0, sy: 1 }
+                };
+                const d = dirs[this.direction] || dirs.RIGHT;
+                const cx = px + s / 2;
+                const cy = py + s / 2;
+
+                // Eyes — placed toward the front, offset to each side
+                const eyeFwd = s * 0.22;   // how far forward from center
+                const eyeSide = s * 0.22;  // sideways spread
+                const eyeR = s * 0.12;
+                const pupilR = s * 0.06;
+
+                for (const side of [1, -1]) {
+                    const ex = cx + d.fx * eyeFwd + d.sx * eyeSide * side;
+                    const ey = cy + d.fy * eyeFwd + d.sy * eyeSide * side;
+                    // white
+                    ctx.fillStyle = '#ffffff';
+                    ctx.beginPath();
+                    ctx.arc(ex, ey, eyeR, 0, Math.PI * 2);
+                    ctx.fill();
+                    // pupil, nudged toward travel direction
+                    ctx.fillStyle = '#1a1a2e';
+                    ctx.beginPath();
+                    ctx.arc(ex + d.fx * eyeR * 0.4, ey + d.fy * eyeR * 0.4, pupilR, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Mouth — a small arc across the front edge
+                const mx = cx + d.fx * (s * 0.34);
+                const my = cy + d.fy * (s * 0.34);
+                ctx.strokeStyle = '#1a1a2e';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                // Perpendicular smile line
+                ctx.arc(
+                    cx + d.fx * (s * 0.18),
+                    cy + d.fy * (s * 0.18),
+                    s * 0.18,
+                    Math.atan2(d.fy, d.fx) - 0.9,
+                    Math.atan2(d.fy, d.fx) + 0.9
+                );
+                ctx.stroke();
+            },
+
             draw() {
                 // Clear canvas
                 ctx.fillStyle = '#1a1a2e';
@@ -385,30 +436,71 @@
                 }
 
                 // Draw snake
+                const lastIndex = this.snake.length - 1;
                 this.snake.forEach((segment, index) => {
+                    const px = segment.x * gridSize;
+                    const py = segment.y * gridSize;
+
+                    if (index === lastIndex && this.snake.length > 1) {
+                        // Tail — draw as a triangle pointing away from the body
+                        const prev = this.snake[index - 1];
+                        ctx.fillStyle = '#FFC107';
+                        ctx.shadowColor = 'rgba(255, 193, 7, 0.4)';
+                        ctx.shadowBlur = 5;
+                        const cx = px + gridSize / 2;
+                        const cy = py + gridSize / 2;
+                        const m = 1; // margin
+                        ctx.beginPath();
+                        if (prev.x < segment.x) {
+                            // body is to the left → point right
+                            ctx.moveTo(px + gridSize - m, cy);
+                            ctx.lineTo(px + m, py + m);
+                            ctx.lineTo(px + m, py + gridSize - m);
+                        } else if (prev.x > segment.x) {
+                            // body to the right → point left
+                            ctx.moveTo(px + m, cy);
+                            ctx.lineTo(px + gridSize - m, py + m);
+                            ctx.lineTo(px + gridSize - m, py + gridSize - m);
+                        } else if (prev.y < segment.y) {
+                            // body above → point down
+                            ctx.moveTo(cx, py + gridSize - m);
+                            ctx.lineTo(px + m, py + m);
+                            ctx.lineTo(px + gridSize - m, py + m);
+                        } else {
+                            // body below → point up
+                            ctx.moveTo(cx, py + m);
+                            ctx.lineTo(px + m, py + gridSize - m);
+                            ctx.lineTo(px + gridSize - m, py + gridSize - m);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                        return;
+                    }
+
                     if (index === 0) {
                         // Head
-                        ctx.fillStyle = '#4CAF50';
-                        ctx.shadowColor = 'rgba(76, 175, 80, 0.5)';
+                        ctx.fillStyle = '#FFD600';
+                        ctx.shadowColor = 'rgba(255, 214, 0, 0.5)';
                         ctx.shadowBlur = 10;
                     } else {
                         // Body
-                        ctx.fillStyle = '#66BB6A';
-                        ctx.shadowColor = 'rgba(102, 187, 106, 0.3)';
+                        ctx.fillStyle = '#FFEB3B';
+                        ctx.shadowColor = 'rgba(255, 235, 59, 0.3)';
                         ctx.shadowBlur = 5;
                     }
-                    ctx.fillRect(
-                        segment.x * gridSize + 1,
-                        segment.y * gridSize + 1,
-                        gridSize - 2,
-                        gridSize - 2
-                    );
+                    ctx.fillRect(px + 1, py + 1, gridSize - 2, gridSize - 2);
+
+                    // Draw the face on the head
+                    if (index === 0) {
+                        ctx.shadowColor = 'transparent';
+                        this.drawFace(px, py);
+                    }
                 });
                 ctx.shadowColor = 'transparent';
 
                 // Draw food
-                ctx.fillStyle = '#FF6B6B';
-                ctx.shadowColor = 'rgba(255, 107, 107, 0.5)';
+                ctx.fillStyle = '#FF4F9A';
+                ctx.shadowColor = 'rgba(255, 79, 154, 0.5)';
                 ctx.shadowBlur = 10;
                 ctx.beginPath();
                 ctx.arc(
